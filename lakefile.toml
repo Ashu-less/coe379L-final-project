@@ -1,0 +1,12 @@
+name = "refund_checker"
+version = "0.1.0"
+defaultTargets = ["refund_checker"]
+
+[[lean_lib]]
+name = "RefundChecker"
+srcDir = "lean"
+
+[[lean_exe]]
+name = "refund_checker"
+root = "Main"
+srcDir = "lean"
