@@ -50,3 +50,48 @@ def transition? (i : RefundInput) : Option OrderState :=
       refundedCents := i.order.refundedCents + i.proposal.amountCents }
   else
     none
+
+/-- An accepted transition satisfies the independent policy specification. -/
+theorem transition_accepts_iff_valid (i : RefundInput) :
+    (∃ next, transition? i = some next) ↔ validProposal i := by
+  constructor
+  · rintro ⟨next, h⟩
+    by_cases hv : validProposal i
+    · exact hv
+    · simp [transition?, hv] at h
+  · intro hv
+    refine ⟨{ i.order with
+      refundedCents := i.order.refundedCents + i.proposal.amountCents }, ?_⟩
+    simp [transition?, hv]
+
+/-- Every accepted transition preserves the financial invariant. -/
+theorem transition_preserves_invariant (i : RefundInput) (next : OrderState)
+    (h : transition? i = some next) : Invariant next := by
+  have hv : validProposal i :=
+    (transition_accepts_iff_valid i).mp ⟨next, h⟩
+  have hbound := hv.2.2.2.2
+  have hs : some { i.order with
+      refundedCents := i.order.refundedCents + i.proposal.amountCents } =
+      some next := by simpa only [transition?, if_pos hv] using h
+  have heq := Option.some.inj hs
+  cases heq
+  exact hbound
+
+/-- An accepted transition also establishes ownership and merchant approval. -/
+theorem accepted_is_authorized (i : RefundInput) (next : OrderState)
+    (h : transition? i = some next) :
+    i.requesterCustomerId = i.order.ownerCustomerId ∧
+    i.order.merchantApproved = true := by
+  have hv : validProposal i :=
+    (transition_accepts_iff_valid i).mp ⟨next, h⟩
+  exact ⟨hv.2.1, hv.2.2.1⟩
+
+/-- Every invalid proposal is rejected by the transition function. -/
+theorem transition_rejects_iff_invalid (i : RefundInput) :
+    transition? i = none ↔ ¬ validProposal i := by
+  constructor
+  · intro h
+    intro hv
+    simp [transition?, hv] at h
+  · intro hv
+    simp [transition?, hv]
