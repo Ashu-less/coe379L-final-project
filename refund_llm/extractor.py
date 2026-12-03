@@ -1,6 +1,7 @@
 """Parse untrusted model responses into typed proposals or clarification requests."""
 import re
 import json
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -130,3 +131,33 @@ class OpenAIRefundModel:
         if getattr(response, "status", None) != "completed" or not response.output_text:
             raise InvalidModelOutput("Model did not return a completed JSON response")
         return normalize_live_output(response.output_text)
+
+
+class TACCRefundModel:
+    """Course LLM adapter; the only user payload is the customer message."""
+
+    def __init__(self, model: str | None = None, client: Any = None):
+        token = os.environ.get("TAPIS_JWT")
+        if client is None and not token:
+            raise ValueError("Set TAPIS_JWT to a current TACC token")
+        if client is None:
+            from openai import OpenAI
+            client = OpenAI(
+                api_key=token,
+                base_url=os.environ.get("TACC_LLM_BASE_URL", "https://coe379llm.pods.tacc.tapis.io/v1"),
+            )
+        self.client = client
+        self.model = model or os.environ.get("TACC_LLM_MODEL", "Llama-4-Maverick-17B-128E-Instruct")
+
+    def __call__(self, customer_message: str) -> str:
+        response = self.client.chat.completions.create(
+            model=self.model,
+            temperature=0,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": customer_message},
+            ],
+        )
+        if not response.choices or not response.choices[0].message.content:
+            raise InvalidModelOutput("Model returned no extraction")
+        return normalize_live_output(response.choices[0].message.content)

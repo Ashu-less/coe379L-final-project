@@ -1,7 +1,7 @@
 import argparse
 import json
 from pathlib import Path
-from .extractor import InvalidModelOutput, OpenAIRefundModel, RefundExtractor
+from .extractor import InvalidModelOutput, OpenAIRefundModel, TACCRefundModel, RefundExtractor
 from .evaluation import evaluate, load_cases
 
 
@@ -10,11 +10,13 @@ def main() -> None:
     parser.add_argument("--message", help="One customer message")
     parser.add_argument("--eval", dest="eval_path", help="JSON evaluation case file")
     parser.add_argument("--output", help="Where to save evaluation results")
-    parser.add_argument("--model", default="gpt-4.1-mini")
+    parser.add_argument("--provider", choices=["tacc", "openai"], default="tacc")
+    parser.add_argument("--model", help="Override the provider's default model")
     args = parser.parse_args()
     if bool(args.message) == bool(args.eval_path):
         parser.error("Supply exactly one of --message or --eval")
-    extractor = RefundExtractor(OpenAIRefundModel(args.model))
+    model = TACCRefundModel(args.model) if args.provider == "tacc" else OpenAIRefundModel(args.model or "gpt-4.1-mini")
+    extractor = RefundExtractor(model)
     if args.message:
         try:
             result = extractor.extract(args.message)
