@@ -2,7 +2,7 @@
 import sqlite3
 from dataclasses import dataclass
 
-from refund_llm.extractor import InvalidModelOutput, RefundExtractor
+from refund_llm.extractor import RefundExtractor
 from refund_llm.models import Clarification
 from .lean_bridge import CheckerError, check_refund
 from .store import get_order
@@ -24,7 +24,8 @@ def process_refund(connection: sqlite3.Connection, extractor: RefundExtractor,
         return Decision("denied", "Missing trusted requester identity")
     try:
         extraction = extractor.extract(message)
-    except (InvalidModelOutput, ValueError, RuntimeError) as exc:
+    except Exception as exc:
+        # API/network failures and malformed model output must never reach a state update.
         return Decision("denied", f"Extraction failed: {type(exc).__name__}")
     if isinstance(extraction, Clarification):
         return Decision("clarification", extraction.question)
