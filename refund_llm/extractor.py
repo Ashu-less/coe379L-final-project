@@ -145,6 +145,8 @@ class TACCRefundModel:
             client = OpenAI(
                 api_key=token,
                 base_url=os.environ.get("TACC_LLM_BASE_URL", "https://coe379llm.pods.tacc.tapis.io/v1"),
+                timeout=30.0,
+                max_retries=1,
             )
         self.client = client
         self.model = model or os.environ.get("TACC_LLM_MODEL", "Llama-4-Maverick-17B-128E-Instruct")
@@ -153,6 +155,7 @@ class TACCRefundModel:
         response = self.client.chat.completions.create(
             model=self.model,
             temperature=0,
+            max_tokens=300,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": customer_message},
