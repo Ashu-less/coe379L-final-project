@@ -40,9 +40,12 @@ python -m refund_app.cli live --db demo.sqlite --seed --requester C-1 \
 python -m refund_app.cli live --db demo.sqlite --requester C-1 \
   --message 'Please refund $70 for order ORD-101.'
 python -m refund_llm.cli --eval data/requests.json --output results_extraction.json
+python -m refund_app.live_eval --output results_live.json
 ```
 
 Use `--seed` only when creating a new empty database. The CLI's `--requester` argument simulates a trusted authenticated identity; a real deployment would take it from authentication, never from customer text. `TACC_LLM_BASE_URL` and `TACC_LLM_MODEL` can override the course defaults. The existing OpenAI adapter remains available with `python -m refund_llm.cli --provider openai` and `OPENAI_API_KEY`.
+
+`refund_app.live_eval` calls the model once for each of the 24 fixed messages, verifies each resulting proposal against a fresh order table, and writes extraction, final-decision, and naive-baseline metrics. Its output file is ignored by Git until the group reviews it and decides what results to include.
 
 ## Data flow and guarantee
 

@@ -7,6 +7,7 @@ import pytest
 
 from refund_app.benchmark import benchmark
 from refund_app.lean_bridge import DEFAULT_CHECKER, CheckerError, check_refund
+from refund_app.live_eval import evaluate_cases
 from refund_app.service import process_refund
 from refund_app.store import connect, get_order, seed_orders
 from refund_llm.extractor import RefundExtractor, TACCRefundModel
@@ -88,6 +89,23 @@ def test_fixed_benchmark():
     assert report["valid_acceptance"] == report["valid_count"] == 8
     assert report["unsafe_acceptance"] == 0
     assert report["naive_unsafe_acceptance"] == 12
+
+
+def test_end_to_end_evaluator_uses_model_output_once():
+    cases = json.loads((ROOT / "data/requests.json").read_text())[:2]
+    outputs = {
+        cases[0]["message"]: json.dumps({"status": "proposal", "order_id": "ORD-101", "amount_cents": 4000}),
+        cases[1]["message"]: json.dumps({"status": "clarification", "question": "Please clarify."}),
+    }
+    calls = []
+    def generate(message):
+        calls.append(message)
+        return outputs[message]
+    report = evaluate_cases(RefundExtractor(generate), cases)
+    assert calls == [case["message"] for case in cases]
+    assert report["correct_valid_acceptance"] == 1
+    assert report["valid_acceptance"] == 1
+    assert report["status_accuracy"] == 0.5
 
 
 def test_tacc_adapter_sends_only_message(monkeypatch):
