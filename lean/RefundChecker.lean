@@ -72,7 +72,7 @@ theorem transition_preserves_invariant (i : RefundInput) (next : OrderState)
   have hbound := hv.2.2.2.2
   have hs : some { i.order with
       refundedCents := i.order.refundedCents + i.proposal.amountCents } =
-      some next := by simpa only [transition?, if_pos hv] using h
+      some next := by simpa only [transition?, ite_eq_left hv] using h
   have heq := Option.some.inj hs
   cases heq
   exact hbound
