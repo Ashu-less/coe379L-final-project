@@ -1,4 +1,5 @@
 """Parse untrusted model responses into typed proposals or clarification requests."""
+import re
 import json
 from collections.abc import Callable
 from typing import Any
@@ -11,6 +12,61 @@ from .prompts import RESPONSE_SCHEMA, SYSTEM_PROMPT
 class InvalidModelOutput(ValueError):
     """A model response failed validation and must not reach the verifier."""
 
+
+def normalize_live_output(raw: str) -> str:
+    try:
+        data = json.loads(raw)
+
+        if not isinstance(data, dict):
+            raise InvalidModelOutput("Expected a JSON object")
+
+        if set(data) != {
+            "status", "order_id", "amount", "unit", "question"
+        }:
+            raise InvalidModelOutput("Unexpected response fields")
+
+        if data["status"] == "proposal":
+            amount = data["amount"]
+            unit = data["unit"]
+
+            if not isinstance(amount, str):
+                raise InvalidModelOutput("Invalid amount")
+
+            if unit == "dollars":
+                if not re.fullmatch(r"[0-9]+(\.[0-9]{1,2})?", amount):
+                    raise InvalidModelOutput("Invalid dollar amount")
+
+                dollars, _, fraction = amount.partition(".")
+                cents = int(dollars) * 100
+                cents += int(fraction.ljust(2, "0"))
+
+            elif unit == "cents":
+                if not re.fullmatch(r"[0-9]+", amount):
+                    raise InvalidModelOutput("Invalid cents amount")
+
+                cents = int(amount)
+
+            else:
+                raise InvalidModelOutput("Invalid currency unit")
+
+            data["amount_cents"] = cents
+
+        elif data["status"] == "clarification":
+            if data["amount"] is not None or data["unit"] is not None:
+                raise InvalidModelOutput("Invalid clarification")
+
+            data["amount_cents"] = None
+
+        else:
+            raise InvalidModelOutput("Unknown status")
+
+        del data["amount"]
+        del data["unit"]
+
+        return json.dumps(data)
+
+    except (ValueError, TypeError, KeyError) as exc:
+        raise InvalidModelOutput("Invalid live extraction") from exc
 
 def parse_model_output(raw: str | dict[str, Any]) -> Extraction:
     try:
@@ -73,4 +129,4 @@ class OpenAIRefundModel:
         )
         if getattr(response, "status", None) != "completed" or not response.output_text:
             raise InvalidModelOutput("Model did not return a completed JSON response")
-        return response.output_text
+        return normalize_live_output(response.output_text)
