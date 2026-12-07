@@ -58,7 +58,7 @@ Use `--seed` only when creating a new empty database. The CLI's `--requester` ar
 
 ## Results and scope
 
-The fixed synthetic data contains 7 orders and 24 requests. In a controlled run using the labeled proposals, the checker accepted all 8 valid cases and none of the 16 cases labeled unsafe or ambiguous. A deliberately naive baseline that accepts any complete proposal would accept 12 of those 16 cases. These are verifier results, **not live model results**. Run the extraction command above with a current credential and report its measured status and exact-match accuracy separately. See [results](docs/results.md).
+The fixed synthetic data contains 7 orders and 24 requests. In a controlled run using labeled proposals, the checker accepted all 8 valid cases and none of the 16 cases labeled unsafe or ambiguous. In a teammate-provided live TACC run on the same cases, extraction was exact for 23/24; the full system approved 7/8 valid cases and 0/16 unsafe or ambiguous cases. The two runs measure different things. See the [results and row-level outputs](docs/results.md).
 
 The policy prevents cumulative refunds above the purchase total. It does not detect every repeated refund request while a positive balance remains; that would require request identifiers or a separate refund ledger. The sample data is fictional. No payment is executed.
 

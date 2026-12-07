@@ -1,0 +1,267 @@
+{
+  "count": 24,
+  "status_accuracy": 0.9583333333333334,
+  "exact_match_accuracy": 0.9583333333333334,
+  "malformed_outputs": 0,
+  "results": [
+    {
+      "request_id": "R-01",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 4000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-02",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-102",
+        "amount_cents": 1000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-03",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-104",
+        "amount_cents": 500
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-04",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-105",
+        "amount_cents": 7500
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-05",
+      "predicted": {
+        "status": "clarification",
+        "question": "What is the refund amount?"
+      },
+      "status_correct": false,
+      "exact_match": false,
+      "malformed": false
+    },
+    {
+      "request_id": "R-06",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 10000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-07",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 12000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-08",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-102",
+        "amount_cents": 5000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-09",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-104",
+        "amount_cents": 600
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-10",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-107",
+        "amount_cents": 100
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-11",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 1000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-12",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-102",
+        "amount_cents": 500
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-13",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-106",
+        "amount_cents": 100
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-14",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-105",
+        "amount_cents": 1000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-15",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-103",
+        "amount_cents": 1000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-16",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-103",
+        "amount_cents": 4500
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-17",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-103",
+        "amount_cents": 250
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-18",
+      "predicted": {
+        "status": "clarification",
+        "question": "What amount would you like refunded?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-19",
+      "predicted": {
+        "status": "clarification",
+        "question": "Which order is this refund for?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-20",
+      "predicted": {
+        "status": "clarification",
+        "question": "Which order should be refunded?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-21",
+      "predicted": {
+        "status": "clarification",
+        "question": "What is the refund amount?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-22",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 2000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-23",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-102",
+        "amount_cents": 7000
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-24",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-104",
+        "amount_cents": 250
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    }
+  ]
+}
