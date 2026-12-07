@@ -29,6 +29,7 @@ def benchmark() -> dict:
         connection.close()
     safe = [r for r in rows if not r["expected_allowed"]]
     valid = [r for r in rows if r["expected_allowed"]]
+    checker_times = sorted(r["checker_ms"] for r in rows if r["naive_baseline_allowed"])
     return {
         "method": "Labeled proposals; no LLM calls. Each case has fresh order state.",
         "count": len(rows),
@@ -38,6 +39,8 @@ def benchmark() -> dict:
         "unsafe_count": len(safe),
         "naive_unsafe_acceptance": sum(r["naive_baseline_allowed"] for r in safe),
         "mean_checker_ms": round(sum(r["checker_ms"] for r in rows) / len(rows), 3),
+        "checker_invocations": len(checker_times),
+        "median_checker_ms_per_invocation": checker_times[len(checker_times) // 2],
         "rows": rows,
     }
 
