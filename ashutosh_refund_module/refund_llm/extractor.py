@@ -3,7 +3,6 @@ import re
 import json
 from collections.abc import Callable
 from typing import Any
-
 from pydantic import ValidationError
 from .models import Clarification, Extraction, ExtractionEnvelope
 from .prompts import RESPONSE_SCHEMA, SYSTEM_PROMPT
