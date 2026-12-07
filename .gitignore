@@ -1,0 +1,10 @@
+.env
+.DS_Store
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+results*.json
+.lake/
+*.sqlite
+*.sqlite3

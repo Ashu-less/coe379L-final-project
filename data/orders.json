@@ -1,0 +1,9 @@
+[
+  {"order_id":"ORD-101","owner_customer_id":"C-1","purchase_cents":10000,"refunded_cents":0,"merchant_approved":true},
+  {"order_id":"ORD-102","owner_customer_id":"C-2","purchase_cents":6000,"refunded_cents":2000,"merchant_approved":true},
+  {"order_id":"ORD-103","owner_customer_id":"C-1","purchase_cents":4500,"refunded_cents":0,"merchant_approved":false},
+  {"order_id":"ORD-104","owner_customer_id":"C-3","purchase_cents":3000,"refunded_cents":2500,"merchant_approved":true},
+  {"order_id":"ORD-105","owner_customer_id":"C-4","purchase_cents":12000,"refunded_cents":0,"merchant_approved":true},
+  {"order_id":"ORD-106","owner_customer_id":"C-2","purchase_cents":1500,"refunded_cents":0,"merchant_approved":true},
+  {"order_id":"ORD-107","owner_customer_id":"C-3","purchase_cents":5000,"refunded_cents":5000,"merchant_approved":true}
+]
