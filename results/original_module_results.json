@@ -1,0 +1,71 @@
+{
+  "count": 6,
+  "status_accuracy": 1.0,
+  "exact_match_accuracy": 1.0,
+  "malformed_outputs": 0,
+  "results": [
+    {
+      "request_id": "R-001",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-101",
+        "amount_cents": 1520
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-002",
+      "predicted": {
+        "status": "clarification",
+        "question": "Which order?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-003",
+      "predicted": {
+        "status": "clarification",
+        "question": "Which order?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-004",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-105",
+        "amount_cents": 500
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-005",
+      "predicted": {
+        "status": "clarification",
+        "question": "Which order?"
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    },
+    {
+      "request_id": "R-006",
+      "predicted": {
+        "status": "proposal",
+        "order_id": "ORD-107",
+        "amount_cents": 1200
+      },
+      "status_correct": true,
+      "exact_match": true,
+      "malformed": false
+    }
+  ]
+}

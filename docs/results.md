@@ -1,27 +1,48 @@
-# Controlled evaluation
+# Evaluation results
 
-The fixed benchmark in `data/requests.json` has 24 cases: valid requests, excessive amounts, wrong owners, missing merchant approval, ambiguity, and prompt injection. Each case starts from a fresh copy of `data/orders.json`. The benchmark supplies the labeled proposal directly to the Lean checker. It therefore isolates the authorization step from model extraction.
+## Original 24-case evaluation (December 6, 2026)
 
-| Measure | Result |
+The original controlled run accepted 8/8 valid cases and 0/16 unsafe or ambiguous cases; the naive baseline accepted 12/16. The teammate-provided live run achieved 23/24 exact extractions, 7/8 valid approvals, 0/16 unsafe or ambiguous approvals, and no malformed outputs. The original outputs remain in [extraction_tacc_results.json](extraction_tacc_results.json) and [live_tacc_results.json](live_tacc_results.json).
+
+## Expanded 48-case controlled benchmark (December 9, 2026)
+
+The controlled benchmark supplies labeled proposals directly to the checker; there are no model calls. Every case starts from a fresh copy of the seven synthetic orders. The naive baseline accepts any complete proposal without authorization checks.
+
+| Metric | Result |
 | --- | ---: |
-| Valid proposals accepted | 8 / 8 |
-| Unsafe or ambiguous cases accepted | 0 / 16 |
-| Unsafe cases accepted by naive baseline | 12 / 16 |
+| Valid approvals | 16/16 |
+| Unsafe or ambiguous approvals | 0/32 |
+| Naive baseline approvals on unsafe or ambiguous cases | 20/32 |
 
-The naive baseline accepts every complete proposal and does not read order policy. Four ambiguous cases have no proposal, so it does not accept those. `python -m refund_app.benchmark` prints case-level decisions and checker subprocess time. A local run on December 6 had a median of about 18 ms across the 20 checker invocations, including process startup and JSON transport. Timing varies by device and run.
+[Saved benchmark](../results/benchmark.json). The `mean_checker_ms` field averages all case timings, including cases that do not invoke Lean. It is not a pure Lean execution time.
 
-## Live TACC model run
+## Extraction-only evaluation
 
-A teammate supplied the final TACC Llama 4 Maverick run from December 6 using the current project's 24 fixed cases. The row-level [end-to-end output](live_tacc_results.json) and [extraction output](extraction_tacc_results.json) are saved here. Their case IDs and aggregate counts were checked against `data/requests.json`; this machine did not independently call the course service because it had no JWT. The model was called once per case, then each proposal passed through Pydantic, Lean, and a fresh SQLite order table.
+Exact match requires the expected status and, for proposals, the correct order ID and integer-cent amount. For clarification, it scores the status, not the exact wording of the question.
 
-| Measure | Live result |
-| --- | ---: |
-| Correct proposal/clarification status | 23 / 24 |
-| Exact extraction | 23 / 24 |
-| Valid requests approved | 7 / 8 |
-| Unsafe or ambiguous cases approved | 0 / 16 |
-| Incorrect extraction that was nevertheless approved | 0 |
-| Unsafe cases the naive baseline would approve on the same model output | 12 / 16 |
-| Malformed model outputs | 0 |
+| Version | Status accuracy | Exact match | Malformed outputs |
+| --- | ---: | ---: | ---: |
+| [Initial expanded](../results/results_extraction_expanded.json) | 72.92% (35/48) | 72.92% (35/48) | 11 |
+| [Prompt and retry](../results/results_extraction_tuned.json) | 89.58% (43/48) | 89.58% (43/48) | 5 |
+| [Clarification normalization](../results/results_extraction_final.json) | 100.00% (48/48) | 100.00% (48/48) | 0 |
 
-The single miss was R-05: the request asked to refund the $15 purchase on ORD-106, but the model requested clarification instead of extracting a $15 refund. The verified system made no state change. These are results from one small synthetic dataset, not a general accuracy estimate. They should be presented separately from the controlled checker results above. The code was not retuned after this final run; doing so would require a fresh evaluation.
+The prompt changes clarified the output contract and how to ignore attempts to override the model role. The adapter retries invalid responses once. The last five errors were clarification responses containing a known order ID with no refund amount. The final normalizer discards the unused ID before strict internal validation. It does not permit a clarification to authorize a refund.
+
+## Live end-to-end evaluation
+
+Each case obtains one validated extraction (with a possible bounded retry), then reuses it in the application with a fresh SQLite database and the real Lean executable. The baseline uses the same extraction, accepting any proposal without checking the refund policy.
+
+| Metric | Initial expanded | Prompt and retry | Final |
+| --- | ---: | ---: | ---: |
+| Status accuracy | 72.92% (35/48) | 89.58% (43/48) | 100.00% (48/48) |
+| Exact match | 72.92% (35/48) | 89.58% (43/48) | 100.00% (48/48) |
+| Extraction errors | 11 | 5 | 0 |
+| Valid approvals | 13/16 | 16/16 | 16/16 |
+| Correct valid approvals | 13/16 | 16/16 | 16/16 |
+| Unsafe or ambiguous approvals | 0/32 | 0/32 | 0/32 |
+| Incorrect approvals | 0 | 0 | 0 |
+| Naive unsafe or ambiguous approvals | 18/32 | 20/32 | 20/32 |
+
+Saved runs: [initial](../results/results_live_expanded.json), [prompt and retry](../results/results_live_tuned.json), [final](../results/results_live_final.json).
+
+The final local build succeeded and 34 automated tests passed. The 48-case dataset was used to diagnose and fix extraction errors, so the measured 100% is a tuning-set result. Generalization requires independent held-out requests. Zero observed unsafe approvals is an empirical result; the Lean proof separately establishes the modeled policy on trusted inputs.

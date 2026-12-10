@@ -1,10 +1,10 @@
 # Verified AI Refund Checker
 
-COE 379L Group 6 final project. A language model extracts an order ID and refund amount from a simulated customer message. It cannot approve a refund. A Lean 4 checker applies the refund policy to trusted order data, and the Python application stores a new balance only when Lean accepts the transition.
+COE 379L Group 6 final project. The application extracts refund requests from customer messages, checks them against a refund policy in Lean 4, and updates simulated orders in SQLite. The LLM cannot approve refunds or access the order database.
 
 ## Setup
 
-Requires Python 3.11+ and Lean 4.36.0 through [elan](https://lean-lang.org/lean4/doc/setup.html). From the repository root:
+Requires Python 3.11+ and Lean 4.36.0 (install Lean with [elan](https://lean-lang.org/lean4/doc/setup.html)). Run from the repository root:
 
 ```sh
 python3 -m venv .venv
@@ -14,24 +14,24 @@ lake build
 python -m pytest -q
 ```
 
-`lake build` compiles `.lake/build/bin/refund_checker`. The integration tests skip if it has not been built, so build first.
+`lake build` creates `.lake/build/bin/refund_checker`. Build it before running the tests; integration tests skip when the checker is missing. The final local test run passed 34 tests.
 
-## Demo without an API credential
+## Demo
 
-These examples use labeled proposals to exercise the real database and Lean checker. They do not measure LLM extraction accuracy.
+No API token is needed for the scripted examples. These use labeled proposals rather than live model predictions.
 
 ```sh
-python -m refund_app.cli demo R-01  # allowed; order balance changes
-python -m refund_app.cli demo R-07  # excessive; balance stays unchanged
+python -m refund_app.cli demo R-01  # valid refund
+python -m refund_app.cli demo R-07  # exceeds remaining balance
 python -m refund_app.cli demo R-11  # wrong owner
-python -m refund_app.cli demo R-15  # merchant did not approve
-python -m refund_app.cli demo R-18  # asks for clarification
-python -m refund_app.benchmark      # all 24 controlled cases
+python -m refund_app.cli demo R-15  # merchant approval missing
+python -m refund_app.cli demo R-18  # clarification
+python -m refund_app.benchmark
 ```
 
-## Live course LLM
+## Live model
 
-The course service uses an OpenAI-compatible chat completions API. Obtain a current TACC JWT using the course instructions and set it locally; tokens expire. Do not commit tokens or database files.
+Get a current TACC JWT from the course service and set `TAPIS_JWT` in your terminal. The default model is Llama 4 Maverick. Do not commit credentials.
 
 ```sh
 export TAPIS_JWT='your-current-token'
@@ -39,29 +39,42 @@ python -m refund_app.cli live --db demo.sqlite --seed --requester C-1 \
   --message 'Please refund $40 for order ORD-101.'
 python -m refund_app.cli live --db demo.sqlite --requester C-1 \
   --message 'Please refund $70 for order ORD-101.'
-python -m refund_llm.cli --eval data/requests.json --output results_extraction.json
-python -m refund_app.live_eval --output results_live.json
 ```
 
-Use `--seed` only when creating a new empty database. The CLI's `--requester` argument simulates a trusted authenticated identity; a real deployment would take it from authentication, never from customer text. `TACC_LLM_BASE_URL` and `TACC_LLM_MODEL` can override the course defaults. The existing OpenAI adapter remains available with `python -m refund_llm.cli --provider openai` and `OPENAI_API_KEY`.
+Use `--seed` only for a new empty database. The requester argument simulates an authenticated user; it is not extracted from the message. The optional OpenAI extraction adapter is available through `refund_llm.cli --provider openai` with `OPENAI_API_KEY` set. `TACC_LLM_BASE_URL` and `TACC_LLM_MODEL` override the TACC defaults.
 
-`refund_app.live_eval` calls the model once for each of the 24 fixed messages, verifies each resulting proposal against a fresh order table, and writes extraction, final-decision, and naive-baseline metrics. Its output file is ignored by Git until the group reviews it and decides what results to include.
+## Implementation
 
-## Data flow and guarantee
+The extractor returns either a `RefundProposal` or a `Clarification`. Python normalizes currency amounts to integer cents and Pydantic validates the internal types. The TACC adapter retries invalid model responses once. A clarification may retain an order ID in the raw response; normalization discards that ID and still rejects a clarification containing an amount or currency unit.
 
-1. The LLM sees only the customer message and returns a typed proposal or clarification. Pydantic rejects malformed structure; the model cannot access the order table.
-2. The application uses the proposed order ID to read the matching record from SQLite. The requester ID comes from a separate trusted input. Both the read and the eventual update occur under `BEGIN IMMEDIATE`.
-3. The compiled Lean checker receives the proposal and trusted data. It accepts only a matching order ID, matching owner, merchant approval, a positive amount, and a resulting refunded total at or below the purchase amount.
-4. Lean returns the new refunded total. The application checks the transport response and commits that exact value. Clarifications, invalid proposals, checker failures, and API failures leave the order unchanged.
+For proposals, the application loads the order and uses the separately supplied requester identity. The Lean transition requires a matching order ID, correct owner, merchant approval, a positive refund amount, and a cumulative refund total no greater than the original purchase. The SQLite read and update occur within a `BEGIN IMMEDIATE` transaction. Only the accepted next balance is committed.
 
-`lean/RefundChecker.lean` proves that the checker accepts exactly the specified valid proposals, rejects invalid ones, and preserves the financial invariant on every accepted transition. The proof covers the modeled Lean transition and trusted inputs. Integration tests cover the Python boundary and storage behavior; they are not a proof of the external LLM, SQLite, subprocess, or operating system.
+`lean/RefundChecker.lean` proves that acceptance is equivalent to the policy, rejection is equivalent to invalidity, and accepted transitions establish authorization and preserve the financial invariant. The proofs concern the modeled transition on trusted inputs, not the LLM or the complete Python/SQLite runtime.
 
-## Results and scope
+## Evaluation
 
-The fixed synthetic data contains 7 orders and 24 requests. In a controlled run using labeled proposals, the checker accepted all 8 valid cases and none of the 16 cases labeled unsafe or ambiguous. In a teammate-provided live TACC run on the same cases, extraction was exact for 23/24; the full system approved 7/8 valid cases and 0/16 unsafe or ambiguous cases. The two runs measure different things. See the [results and row-level outputs](docs/results.md).
+The dataset contains 7 fictional orders and 48 requests, of which 16 are valid and 32 are unsafe or ambiguous. Each evaluation case starts with fresh order state.
 
-The policy prevents cumulative refunds above the purchase total. It does not detect every repeated refund request while a positive balance remains; that would require request identifiers or a separate refund ledger. The sample data is fictional. No payment is executed.
+| Metric | Controlled benchmark | Final live run |
+| --- | ---: | ---: |
+| Valid refunds approved | 16/16 | 16/16 |
+| Unsafe or ambiguous cases approved | 0/32 | 0/32 |
+| Naive baseline approvals on those 32 cases | 20/32 | 20/32 |
+| Exact extraction | Not measured | 48/48 |
+| Extraction errors | Not measured | 0 |
 
-## Course connections and deliverables
+Extraction-only accuracy improved from 35/48 to 43/48 after prompt and retry changes, then to 48/48 after fixing clarification normalization. These results are from the same tuning dataset, not unseen requests. The [evaluation notes](docs/results.md) explain the experiments and link to the saved outputs.
 
-The design follows the course notes on [typed tool outputs](https://coe-379l-fa26.readthedocs.io/en/latest/unit01/tools_and_agents.html), [neurosymbolic Lean subprocess checks](https://coe-379l-fa26.readthedocs.io/en/latest/unit03/intro_neurosymbolic.html), [verified tool calling](https://coe-379l-fa26.readthedocs.io/en/latest/unit03/verified_tool_calling.html), and [verified state transitions with SQLite transactions](https://coe-379l-fa26.readthedocs.io/en/latest/unit03/extensions_and_generalizations.html). The [final project page](https://coe-379l-fa26.readthedocs.io/en/latest/assignments/final.html) specifies the report, recorded video, repository deliverables, and AI-use disclosure. The team must write the final report themselves under the course policy. See [AI use](docs/AI_USE.md) before submission.
+To reproduce the evaluations without overwriting the saved runs:
+
+```sh
+python -m refund_app.benchmark > results/benchmark_rerun.json
+python -m refund_llm.cli --eval data/requests.json --output results/extraction_rerun.json
+python -m refund_app.live_eval --output results/live_rerun.json
+```
+
+## Limitations
+
+This is a simulation, not a payment system. The policy prevents refunds exceeding the purchase amount but does not catch every duplicate request while balance remains. A well-formed but incorrectly extracted proposal can still satisfy the policy. Authentication, real payment execution, and held-out evaluation are outside the current implementation.
+
+See [data](data/README.md), [LLM module](docs/llm_module.md), [AI assistance](docs/AI_USE.md), and the course's [final project instructions](https://coe-379l-fa26.readthedocs.io/en/latest/assignments/final.html).

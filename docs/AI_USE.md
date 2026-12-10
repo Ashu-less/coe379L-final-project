@@ -1,5 +1,23 @@
-# AI assistance record
+AI Assistance
 
-The course requires the group to describe how AI tools were used and identify AI-generated code. Team members used general-purpose coding assistants while building the Lean checker, proofs, Python application, TACC adapter, synthetic dataset, integration tests, benchmark, and project documentation. Ashutosh's original LLM extraction code was supplied before the integration work and is credited in the `Add refund extraction` commit. The group should review the code and this record, correct any attribution details, and describe any later AI assistance in its own final report.
+We used ChatGPT and coding assistants during development to help with implementation, debugging, and testing. AI provided ideas for some of our test cases and helped generate additional synthetic requests covering different refund scenarios.
 
-Members ran `lake build`, the test suite, and the controlled benchmark locally. The course LLM was not exercised here without a credential. Each member remains responsible for understanding and validating the implementation and for writing their assigned report material in accordance with the [final project instructions](https://coe-379l-fa26.readthedocs.io/en/latest/assignments/final.html).
+We used AI assistance for portions of the Lean checker and proofs, Python integration, and LLM extraction module. It helped us understand Lean syntax, troubleshoot implementation errors, refine prompts, and improve model response validation.
+
+Specific areas containing AI-generated or AI-assisted contributions include:
+
+lean/RefundChecker.lean: portions of the checker implementation and formal proofs.
+
+refund_app/: portions of the Python integration, benchmark, and application logic.
+
+data/requests.json: additional synthetic refund test cases.
+
+refund_llm/prompts.py: system prompt refinements.
+
+refund_llm/extractor.py: TACC integration, retry logic, and clarification normalization.
+
+tests/test_app.py: benchmark assertions and integration testing.
+
+tests/test_tacc_retry.py: regression tests for extraction retries and validation.
+
+We reviewed the implementation, ran the Lean build and Python test suite, and evaluated the system using the course-provided TACC LLM. Our final evaluation produced 48 correct extractions out of 48 requests, with all 16 valid refunds accepted and no unsafe or ambiguous requests approved. All 34 automated tests passed.

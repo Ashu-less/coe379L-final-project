@@ -85,10 +85,12 @@ def test_checker_rejects_malformed_transport(db, tmp_path):
 
 def test_fixed_benchmark():
     report = benchmark()
-    assert report["count"] == 24
-    assert report["valid_acceptance"] == report["valid_count"] == 8
+    assert report["count"] == 48
+    assert report["valid_acceptance"] == report["valid_count"] == 16
     assert report["unsafe_acceptance"] == 0
-    assert report["naive_unsafe_acceptance"] == 12
+    assert report["unsafe_count"] == 32
+    assert report["naive_unsafe_acceptance"] == 20
+    assert all(row["allowed"] == row["expected_allowed"] for row in report["rows"])
 
 
 def test_end_to_end_evaluator_uses_model_output_once():

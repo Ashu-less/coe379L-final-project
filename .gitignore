@@ -8,3 +8,5 @@ results*.json
 .lake/
 *.sqlite
 *.sqlite3
+.venv313/
+extraction_debug*.log

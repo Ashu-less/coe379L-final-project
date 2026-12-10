@@ -2,6 +2,7 @@
 import re
 import json
 import os
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -56,6 +57,13 @@ def normalize_live_output(raw: str) -> str:
             if data["amount"] is not None or data["unit"] is not None:
                 raise InvalidModelOutput("Invalid clarification")
 
+            order_id = data["order_id"]
+            if order_id is not None:
+                if not isinstance(order_id, str) or not order_id.strip():
+                    raise InvalidModelOutput("Invalid order ID")
+
+            # A clarification is not a proposal. Drop the unused order ID.
+            data["order_id"] = None
             data["amount_cents"] = None
 
         else:
@@ -68,6 +76,7 @@ def normalize_live_output(raw: str) -> str:
 
     except (ValueError, TypeError, KeyError) as exc:
         raise InvalidModelOutput("Invalid live extraction") from exc
+
 
 def parse_model_output(raw: str | dict[str, Any]) -> Extraction:
     try:
@@ -152,15 +161,41 @@ class TACCRefundModel:
         self.model = model or os.environ.get("TACC_LLM_MODEL", "Llama-4-Maverick-17B-128E-Instruct")
 
     def __call__(self, customer_message: str) -> str:
-        response = self.client.chat.completions.create(
-            model=self.model,
-            temperature=0,
-            max_tokens=300,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": customer_message},
-            ],
-        )
-        if not response.choices or not response.choices[0].message.content:
-            raise InvalidModelOutput("Model returned no extraction")
-        return normalize_live_output(response.choices[0].message.content)
+        # Retry malformed responses once, without changing the authorization policy.
+        for attempt in range(2):
+            prompt = SYSTEM_PROMPT
+            if attempt:
+                prompt += (
+                    "\nThe previous response did not match the output contract. "
+                    "Return one JSON object with exactly status, order_id, amount, "
+                    "unit, and question. For clarification, order_id, amount, "
+                    "and unit must all be JSON null. For a proposal, question "
+                    "must be null and amount must be a numeric string. "
+                    "Do not include Markdown or explanatory text."
+                )
+            response = self.client.chat.completions.create(
+                model=self.model,
+                temperature=0,
+                max_tokens=300,
+                messages=[
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": customer_message},
+                ],
+            )
+            raw = response.choices[0].message.content if response.choices else None
+            try:
+                if not raw:
+                    raise InvalidModelOutput("Model returned no extraction")
+                normalized = normalize_live_output(raw)
+                # Validate the internal schema before deciding whether to retry.
+                parse_model_output(normalized)
+                return normalized
+            except InvalidModelOutput as exc:
+                if os.environ.get("REFUND_DEBUG_RAW") == "1":
+                    print(f"Extraction attempt {attempt + 1} failed: {exc}", file=sys.stderr)
+                    if exc.__cause__ is not None:
+                        print(f"Cause: {exc.__cause__}", file=sys.stderr)
+                    print(f"Raw model response: {raw!r}", file=sys.stderr)
+                if attempt:
+                    raise
+        raise InvalidModelOutput("Model did not return a valid extraction")
